@@ -68,8 +68,15 @@ function download {
         use_unzip=1
         unzip --help >/dev/null 2>/dev/null || use_unzip=0
 
+        use_pwsh=0
+        [[ $use_unzip -ne 0 ]] || pwsh -Version >/dev/null 2>&1 && use_pwsh=1
+
         if [[ $use_unzip -ne 0 ]]; then
             unzip -d "${extract_dir}" "_downloads/${filename}" || die "Failed to unpack ${filename} to ${extract_dir}"
+        elif [[ $use_pwsh -ne 0 ]]; then
+            # PowerShell is preferred because it is able to unpack chained symlink references which 7z fails to unpack
+            echo "!!! unzip command seems to be unavailable, using PowerShell instead"
+            echo "Expand-Archive -LiteralPath \"$(cygpath -w "$(realpath "_downloads/${filename}")")\" -DestinationPath \"$(cygpath -w "$(realpath "${extract_dir}")")\"" | pwsh -Command - || die "Failed to unpack ${filename} to ${extract_dir}"
         else
             echo "!!! unzip command seems to be unavailable, using 7z instead"
             7z x -o"${extract_dir}" "_downloads/${filename}" || die "Failed to unpack ${filename} to ${extract_dir}"
