@@ -65,7 +65,15 @@ function download {
     mkdir "${extract_dir}" || die "Failed to create extraction directory ${extract_dir}"
     
     if [[ "${filename}" =~ \.zip$ ]]; then
-        unzip -d "${extract_dir}" "_downloads/${filename}" || die "Failed to unpack ${filename} to ${extract_dir}"
+        use_unzip=1
+        unzip --help >/dev/null 2>/dev/null || use_unzip=0
+
+        if [[ $use_unzip -ne 0 ]]; then
+            unzip -d "${extract_dir}" "_downloads/${filename}" || die "Failed to unpack ${filename} to ${extract_dir}"
+        else
+            echo "!!! unzip command seems to be unavailable, using 7z instead"
+            7z x -o"${extract_dir}" "_downloads/${filename}" || die "Failed to unpack ${filename} to ${extract_dir}"
+        fi
     elif [[ "${filename}" =~ \.7z$ ]]; then
         7z x -o"${extract_dir}" "_downloads/${filename}" || die "Failed to unpack ${filename} to ${extract_dir}"
     elif [[ "${filename}" =~ \.tar\.gz$ ]]; then
